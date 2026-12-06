@@ -41,10 +41,10 @@ pwd_context = CryptContext(
 security = HTTPBearer()
 # MODEL DATA
 class Item(BaseModel):
-    name: Optional[str] = None
-    Umur: Optional[int] = None
-    description: Optional[str] = None
-    price: Optional[float] = None
+    nama_barang: str
+    stok: int
+    harga: int
+    keterangan: str
 # MODEL LOGIN
 class LoginRequest(BaseModel):
     username: str
