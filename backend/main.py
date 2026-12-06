@@ -214,6 +214,36 @@ async def get_me(
             current_user["role"],
     }
 # CREATE - POST
+
+
+# READ - GET ALL ITEMS
+@app.get("/items")
+async def read_all_items():
+    return [
+        {
+            "id": item_id,
+            **item
+        }
+        for item_id, item in items_db.items()
+    ]
+
+
+# CREATE - POST ITEM (AUTO ID)
+@app.post("/items")
+async def create_item_auto(
+    item: Item,
+    current_user: dict = Depends(get_current_user)
+):
+    new_id = max(items_db.keys(), default=0) + 1
+
+    items_db[new_id] = item.model_dump()
+
+    return {
+        "id": new_id,
+        **items_db[new_id]
+    }
+
+
 # WAJIB JWT SUDAH LOGIN
 @app.post("/items/{item_id}")
 async def create_item(
@@ -238,7 +268,20 @@ async def create_item(
     }
 # READ - GET
 # TIDAK WAJIB JWT
+
 @app.get("/items/{item_id}")
+async def read_item(item_id: int):
+    if item_id not in items_db:
+        raise HTTPException(
+            status_code=404,
+            detail="Item tidak Ada"
+        )
+
+    return {
+        "id": item_id,
+        **items_db[item_id]
+    }
+
 async def read_item(
     item_id: int
 ):

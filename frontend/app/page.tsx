@@ -7,11 +7,32 @@ const API = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
 // ====== SESUAIKAN DENGAN /docs (POST /items > Request body) ======
 // "key" harus sama persis dengan field di backend. "label" bebas diubah
 // (misalnya jadi "Nama Barang", "Stok", dst).
+
 const FIELDS = [
-  { key: "name", label: "Nama Barang", type: "text", placeholder: "Contoh: Indomie Goreng" },
-  { key: "Umur", label: "Stok", type: "number", placeholder: "Jumlah stok" },
-  { key: "NUPTK", label: "Harga", type: "number", placeholder: "Harga barang" },
-  { key: "description", label: "Keterangan", type: "text", placeholder: "Keterangan barang" },
+  {
+    key: "nama_barang",
+    label: "Nama Barang",
+    type: "text",
+    placeholder: "Contoh: Indomie Goreng"
+  },
+  {
+    key: "stok",
+    label: "Stok",
+    type: "number",
+    placeholder: "Jumlah stok"
+  },
+  {
+    key: "harga",
+    label: "Harga",
+    type: "number",
+    placeholder: "Harga barang"
+  },
+  {
+    key: "keterangan",
+    label: "Keterangan",
+    type: "text",
+    placeholder: "Keterangan barang"
+  },
 ];
 const ITEMS_URL = "/items";
 // =================================================================
