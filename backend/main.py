@@ -56,7 +56,7 @@ ppwd_context = CryptContext(
     deprecated="auto"
 )
 
-password = "agung123"
+password = "seto123"
 
 hashed = pwd_context.hash(password)
 
@@ -71,13 +71,11 @@ print(
 users_db = {
     "admin": {
         "username": "admin",
-        # Password: agung123
-        #hashed password dihasilkan dari bcrypt hash
-        "hashed_password": 
-            "$2b$12$CIbJ.ODZfx3Q/iimd6jhaOZWTrlcRjfR2ZHGe2GaW1Jkksl2BhOXq",
+        "hashed_password": pwd_context.hash("seto123"),
         "role": "admin",
     }
 }
+
 # SIMULASI DATABASE ITEM
 
 items_db = {}
@@ -105,7 +103,7 @@ def create_access_token(
         +
         (
             expires_delta
-            or timedelta(
+                or timedelta(
                 minutes=ACCESS_TOKEN_EXPIRE_MINUTES
             )
         )
@@ -299,5 +297,8 @@ async def delete_item(
         "deleted_item":
             deleted_item,
     }
-
+# READ ALL - GET (untuk tabel dashboard)
+@app.get("/items")
+async def list_items():
+    return [{"id": i, **data} for i, data in items_db.items()]
 #pip install fastapi uvicorn python-jose[cryptography] passlib[bcrypt]
