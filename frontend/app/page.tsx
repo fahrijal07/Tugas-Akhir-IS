@@ -9,7 +9,7 @@ const API =
 // key   = nama field di backend (harus sama persis)
 // label = tulisan yang tampil di layar (bebas)
 const FIELDS = [
-  { key: "nama_barang", label: "Nama Barang", type: "text", placeholder: "Contoh: Indomie Goreng" },
+  { key: "nama_barang", label: "Nama Barang", type: "text", placeholder: "Contoh: Roti Keju" },
   { key: "stok", label: "Stok", type: "number", placeholder: "Jumlah stok" },
   { key: "harga", label: "Harga (Rp)", type: "number", placeholder: "Harga barang" },
   { key: "keterangan", label: "Keterangan", type: "text", placeholder: "Keterangan singkat" },
