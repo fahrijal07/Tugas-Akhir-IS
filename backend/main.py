@@ -49,24 +49,6 @@ class Item(BaseModel):
 class LoginRequest(BaseModel):
     username: str
     password: str
-#Jika ingin mendapatkan hashed password bcrypt dari password seperti agung123, Anda bisa menggunakan Python dengan library bcrypt.
-#pip install bcrypt
-ppwd_context = CryptContext(
-    schemes=["bcrypt"],
-    deprecated="auto"
-)
-
-password = "agung123"
-
-hashed = pwd_context.hash(password)
-
-print("Password :", password)
-print("Hash     :", hashed)
-
-print(
-    "Verifikasi :",
-    pwd_context.verify(password, hashed)
-)
 # SIMULASI DATABASE USER
 users_db = {
     "admin": {
@@ -119,8 +101,6 @@ def create_access_token(
         algorithm=ALGORITHM
     )
     return encoded_jwt
-# GET CURRENT USER
-
 # GET CURRENT USER
 def get_current_user(
     credentials: HTTPAuthorizationCredentials =
@@ -282,20 +262,6 @@ async def read_item(item_id: int):
         **items_db[item_id]
     }
 
-async def read_item(
-    item_id: int
-):
-    if item_id not in items_db:
-        raise HTTPException(
-            status_code=404,
-            detail="Item nggak Ada"
-        )
-    return {
-        "item_id":
-            item_id,
-        "item":
-            items_db[item_id],
-    }
 # UPDATE - PUT
 # WAJIB JWT
 @app.put("/items/{item_id}")
