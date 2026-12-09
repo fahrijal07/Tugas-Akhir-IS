@@ -76,6 +76,8 @@ export default function Home() {
   const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false)
   const [loading, setLoading] = useState(false);
+  const [search, setSearch] = useState("");
+  const [sortBy, setSortBy] = useState("id");
 
   const notify = (text: string, error = false) => {
     setNotice({ text, error });
@@ -267,6 +269,16 @@ fillForm({ id: Number(targetId), ...(data.item ?? data) });
   const maxStock = Math.max(1, ...items.map((it) => num(it[STOCK_KEY])));
   const lowCount = items.filter((it) => num(it[STOCK_KEY]) <= LOW_STOCK).length;
 
+  // ===== CARI & URUTKAN =====
+  const visibleItems = items
+    .filter((it) => String(it[NAME_KEY] ?? "").toLowerCase().includes(search.trim().toLowerCase()))
+    .sort((a, b) => {
+      if (sortBy === "nama") return String(a[NAME_KEY]).localeCompare(String(b[NAME_KEY]));
+      if (sortBy === "stok") return num(a[STOCK_KEY]) - num(b[STOCK_KEY]);
+      if (sortBy === "harga") return num(a.harga) - num(b.harga);
+      return a.id - b.id;
+    });
+
   if (!ready) return null;
 
   // ===================== LOGIN =====================
@@ -403,6 +415,15 @@ fillForm({ id: Number(targetId), ...(data.item ?? data) });
                   <b>Daftar Data</b>
                   <button className="btn ghost" onClick={loadItems}>Refresh Table</button>
                 </div>
+                <div className="idrow" style={{ padding: "0 22px 14px" }}>
+                  <input placeholder="Cari nama barang..." value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Cari nama barang" />
+                  <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} aria-label="Urutkan" style={{ padding: "0 12px", border: "1px solid #dfe1f0", borderRadius: 12, fontFamily: "inherit" }}>
+                    <option value="id">Urutkan: ID</option>
+                    <option value="nama">Nama (A-Z)</option>
+                    <option value="stok">Stok (sedikit ke banyak)</option>
+                    <option value="harga">Harga (murah ke mahal)</option>
+                  </select>
+                </div>
                 <div className="scroll">
                   <table>
                     <thead>
@@ -413,10 +434,10 @@ fillForm({ id: Number(targetId), ...(data.item ?? data) });
                       </tr>
                     </thead>
                     <tbody>
-                      {items.length === 0 ? (
-                        <tr><td colSpan={FIELDS.length + 2} className="empty">Belum ada data. Tambahkan lewat Form Isian Data.</td></tr>
+                      {visibleItems.length === 0 ? (
+                        <tr><td colSpan={FIELDS.length + 2} className="empty">{items.length === 0 ? "Belum ada data. Tambahkan lewat Form Isian Data." : "Barang tidak ditemukan."}</td></tr>
                       ) : (
-                        items.map((it) => (
+                        visibleItems.map((it) => (
                           <tr key={it.id} className={selected?.id === it.id ? "sel" : ""} onClick={() => setSelected(it)}>
                             <td className="id">#{it.id}</td>
                             {FIELDS.map((f) => {
