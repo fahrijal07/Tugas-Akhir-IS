@@ -19,10 +19,13 @@ const STOCK_KEY = "stok";
 const LOW_STOCK = 5; // stok <= angka ini dianggap menipis
 const ITEMS_URL = "/items";
 
+const MAX_TIMEOUT_MS = 2_147_483_647;
+const PRESET_MINUTES = [1, 5, 15, 30, 60];
 
 type Item = { id: number; [key: string]: string | number | null };
 type Form = Record<string, string>;
 type Notice = { text: string; error: boolean } | null;
+type LogoutMode = "minutes" | "unlimited";
 
 const emptyForm: Form = Object.fromEntries(FIELDS.map((f) => [f.key, ""]));
 const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
@@ -30,15 +33,6 @@ const hue = (s: string) => {
   let h = 0;
   for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360;
   return h;
-};
-
-const tokenExp = (t: string | null) => {
-  try {
-    const p = JSON.parse(atob((t ?? "").split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
-    return typeof p.exp === "number" ? p.exp * 1000 : 0;
-  } catch {
-    return 0;
-  }
 };
 
 function JsonView({ obj }: { obj: Item }) {
@@ -64,7 +58,7 @@ function JsonView({ obj }: { obj: Item }) {
 export default function Home() {
   const [token, setToken] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
-  const [view, setView] = useState<"dashboard" | "form">("dashboard");
+  const [view, setView] = useState<"dashboard" | "form" | "settings">("dashboard");
   const [items, setItems] = useState<Item[]>([]);
   const [online, setOnline] = useState<boolean | null>(null);
   const [selected, setSelected] = useState<Item | null>(null);
@@ -74,17 +68,23 @@ export default function Home() {
   const [notice, setNotice] = useState<Notice>(null);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [showPw, setShowPw] = useState(false)
+  const [showPw, setShowPw] = useState(false);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState("id");
 
-  const notify = (text: string, error = false) => {
+  // State pengaturan auto-logout (menit atau unlimited)
+  const [logoutMode, setLogoutMode] = useState<LogoutMode>("minutes");
+  const [logoutMinutes, setLogoutMinutes] = useState<number>(5);
+  const [minutesInput, setMinutesInput] = useState<string>("5");
+  const [sessionStart, setSessionStart] = useState<number>(0);
+
+  const notify = useCallback((text: string, error = false) => {
     setNotice({ text, error });
     setTimeout(() => setNotice(null), 3500);
-  };
+  }, []);
 
-    useEffect(() => {
+  useEffect(() => {
     localStorage.removeItem("token"); // hapus token lama, wajib login tiap refresh
     setReady(true);
   }, []);
@@ -98,29 +98,53 @@ export default function Home() {
     }
   }, [token]);
 
+  // Muat preferensi auto-logout berdasarkan akun yang login
+  useEffect(() => {
+    if (!token) {
+      setSessionStart(0);
+      return;
+    }
+    const savedMode = (localStorage.getItem(`logout_mode_${who}`) as LogoutMode | null) || "minutes";
+    const rawMin = Number(localStorage.getItem(`logout_minutes_${who}`));
+    const savedMin = Number.isFinite(rawMin) && rawMin > 0 ? Math.floor(rawMin) : 5;
+
+    setLogoutMode(savedMode);
+    setLogoutMinutes(savedMin);
+    setMinutesInput(String(savedMin));
+    setSessionStart(Date.now());
+  }, [token, who]);
+
   const logout = useCallback(() => {
     localStorage.removeItem("token");
     setToken(null);
     setItems([]);
     setSelected(null);
+    setSessionStart(0);
+    setView("dashboard");
   }, []);
 
-    // Logout otomatis saat token habis (sesuai exp di JWT)
+  // Logout otomatis sesuai pengaturan menit atau unlimited
   useEffect(() => {
-    if (!token) return;
-    const sisa = tokenExp(token) - Date.now();
+    if (!token || !sessionStart) return;
+    if (logoutMode === "unlimited") return;
+
+    const durationMs = Math.max(1, logoutMinutes) * 60_000;
+    const sisa = sessionStart + durationMs - Date.now();
+
     const keluar = () => {
       logout();
-      setNotice({ text: "Sesi habis (5 menit). Silakan login lagi.", error: true });
+      setNotice({ text: `Sesi habis (${logoutMinutes} menit). Silakan login lagi.`, error: true });
       setTimeout(() => setNotice(null), 6000);
     };
+
     if (sisa <= 0) {
       keluar();
       return;
     }
-    const t = setTimeout(keluar, sisa);
+
+    const t = setTimeout(keluar, Math.min(sisa, MAX_TIMEOUT_MS));
     return () => clearTimeout(t);
-  }, [token, logout]);
+  }, [token, sessionStart, logoutMode, logoutMinutes, logout]);
 
   // Semua request ke backend lewat sini (otomatis bawa token JWT)
   const request = useCallback(
@@ -137,7 +161,11 @@ export default function Home() {
       if (!res.ok) {
         const d = data?.detail;
         throw new Error(
-          typeof d === "string" ? d : res.status === 403 ? "Akses ditolak: role akun ini tidak cukup." : `Error ${res.status}`
+          typeof d === "string"
+            ? d
+            : res.status === 403
+            ? "Akses ditolak: role akun ini tidak cukup."
+            : `Error ${res.status}`
         );
       }
       return data;
@@ -155,7 +183,7 @@ export default function Home() {
       setOnline(false);
       notify(e instanceof Error ? e.message : "Gagal memuat data", true);
     }
-  }, [request]);
+  }, [request, notify]);
 
   useEffect(() => {
     if (token) loadItems();
@@ -181,6 +209,7 @@ export default function Home() {
       const data = await res.json();
       if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Username atau password salah.");
       setToken(data.access_token);
+      setPassword("");
     } catch (err) {
       notify(err instanceof Error ? err.message : "Server tidak bisa dihubungi. Pastikan backend berjalan.", true);
     } finally {
@@ -215,8 +244,8 @@ export default function Home() {
   async function handleLoadById() {
     if (!targetId.trim()) return notify("Masukkan ID dulu.", true);
     try {
-     const data = await request(`${ITEMS_URL}/${targetId}`);
-fillForm({ id: Number(targetId), ...(data.item ?? data) });
+      const data = await request(`${ITEMS_URL}/${targetId}`);
+      fillForm({ id: Number(targetId), ...(data.item ?? data) });
       notify("Data dimuat.");
     } catch (e) {
       setIdStatus("missing");
@@ -225,19 +254,19 @@ fillForm({ id: Number(targetId), ...(data.item ?? data) });
   }
 
   // ===== POST =====
- async function handleCreate() {
-  try {
-    const nextId = items.length ? Math.max(...items.map((it) => it.id)) + 1 : 1;
-    const id = targetId.trim() || String(nextId);
-    await request(`${ITEMS_URL}/${id}`, { method: "POST", body: JSON.stringify(buildBody()) });
-    notify(`Data ditambahkan dengan ID ${id}.`);
-    setTargetId(id);
-    setIdStatus("found");
-    loadItems();
-  } catch (e) {
-    notify(e instanceof Error ? e.message : "Gagal menambah data.", true);
+  async function handleCreate() {
+    try {
+      const nextId = items.length ? Math.max(...items.map((it) => it.id)) + 1 : 1;
+      const id = targetId.trim() || String(nextId);
+      await request(`${ITEMS_URL}/${id}`, { method: "POST", body: JSON.stringify(buildBody()) });
+      notify(`Data ditambahkan dengan ID ${id}.`);
+      setTargetId(id);
+      setIdStatus("found");
+      loadItems();
+    } catch (e) {
+      notify(e instanceof Error ? e.message : "Gagal menambah data.", true);
+    }
   }
-}
 
   // ===== PUT =====
   async function handleUpdate() {
@@ -266,7 +295,34 @@ fillForm({ id: Number(targetId), ...(data.item ?? data) });
     }
   }
 
-const maxStock = Math.max(1, ...items.map((it) => num(it[STOCK_KEY])));
+  // ===== PENGATURAN AUTO-LOGOUT =====
+  function applyMinutes(mins: number) {
+    const clean = Math.max(1, Math.min(100_000, Math.floor(mins)));
+    setLogoutMode("minutes");
+    setLogoutMinutes(clean);
+    setMinutesInput(String(clean));
+    setSessionStart(Date.now());
+    localStorage.setItem(`logout_mode_${who}`, "minutes");
+    localStorage.setItem(`logout_minutes_${who}`, String(clean));
+    notify(`Auto-logout diatur ke ${clean} menit.`);
+  }
+
+  function handleSaveCustomMinutes(e: React.FormEvent) {
+    e.preventDefault();
+    const parsed = Number(minutesInput);
+    if (!Number.isFinite(parsed) || parsed <= 0) {
+      return notify("Masukkan jumlah menit lebih dari 0.", true);
+    }
+    applyMinutes(parsed);
+  }
+
+  function handleSetUnlimited() {
+    setLogoutMode("unlimited");
+    localStorage.setItem(`logout_mode_${who}`, "unlimited");
+    notify("Auto-logout diatur ke Unlimited.");
+  }
+
+  const maxStock = Math.max(1, ...items.map((it) => num(it[STOCK_KEY])));
   const outCount = items.filter((it) => num(it[STOCK_KEY]) === 0).length;
   const lowCount = items.filter((it) => num(it[STOCK_KEY]) > 0 && num(it[STOCK_KEY]) <= LOW_STOCK).length;
 
@@ -296,7 +352,16 @@ const maxStock = Math.max(1, ...items.map((it) => num(it[STOCK_KEY])));
               <circle cx="170" cy="360" r="140" fill="#ffcf3f" style={{ mixBlendMode: "screen" }} />
               <rect x="40" y="410" width="320" height="8" rx="4" fill="#f2f3fa" />
               {[0, 1, 2, 3, 4, 5].map((i) => (
-                <rect key={i} x={60 + i * 50} y={410 - (40 + ((i * 37) % 90))} width="30" height={40 + ((i * 37) % 90)} rx="5" fill="#f2f3fa" opacity=".9" />
+                <rect
+                  key={i}
+                  x={60 + i * 50}
+                  y={410 - (40 + ((i * 37) % 90))}
+                  width="30"
+                  height={40 + ((i * 37) % 90)}
+                  rx="5"
+                  fill="#f2f3fa"
+                  opacity=".9"
+                />
               ))}
             </svg>
             <p>Setiap barang punya tempatnya.</p>
@@ -307,7 +372,7 @@ const maxStock = Math.max(1, ...items.map((it) => num(it[STOCK_KEY])));
             {notice && <div className={`notice ${notice.error ? "err" : "ok"}`}>{notice.text}</div>}
             <label htmlFor="u">Username</label>
             <input id="u" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" required />
-                        <label htmlFor="p">Password</label>
+            <label htmlFor="p">Password</label>
             <div className="pw">
               <input
                 id="p"
@@ -365,6 +430,9 @@ const maxStock = Math.max(1, ...items.map((it) => num(it[STOCK_KEY])));
             <button className={view === "form" ? "nav on" : "nav"} onClick={() => setView("form")}>
               Form Isian Data
             </button>
+            <button className={view === "settings" ? "nav on" : "nav"} onClick={() => setView("settings")}>
+              Settings
+            </button>
           </nav>
           <div className="alert">
             <b>Status stok</b>
@@ -387,22 +455,33 @@ const maxStock = Math.max(1, ...items.map((it) => num(it[STOCK_KEY])));
 
           <header className="head">
             <div>
-              {view === "dashboard" ? (
+              {view === "dashboard" && (
                 <>
                   <h1>Dashboard Data Item</h1>
                   <p className="muted">Ringkasan dan daftar lengkap data yang tersimpan di server</p>
                 </>
-              ) : (
+              )}
+              {view === "form" && (
                 <>
                   <h1>Form Entri &amp; Edit Data</h1>
                   <p className="muted">Kelola data secara real-time</p>
                 </>
               )}
+              {view === "settings" && (
+                <>
+                  <h1>Settings</h1>
+                  <p className="muted">Atur durasi auto-logout sesi aktif</p>
+                </>
+              )}
             </div>
-            <div className="chip"><span className="avatar">{who.charAt(0).toUpperCase()}</span><b>{who}</b></div>
+
+            <div className="chip">
+              <span className="avatar">{who.charAt(0).toUpperCase()}</span>
+              <b>{who}</b>
+            </div>
           </header>
 
-          {view === "dashboard" ? (
+          {view === "dashboard" && (
             <>
               <section className="stats">
                 <div className="card green">
@@ -500,7 +579,9 @@ const maxStock = Math.max(1, ...items.map((it) => num(it[STOCK_KEY])));
                 {selected ? <JsonView obj={selected} /> : <pre>Klik salah satu baris untuk melihat datanya.</pre>}
               </section>
             </>
-          ) : (
+          )}
+
+          {view === "form" && (
             <>
               <section className="panel pad">
                 <div className="row">
@@ -534,6 +615,63 @@ const maxStock = Math.max(1, ...items.map((it) => num(it[STOCK_KEY])));
                 </div>
               </section>
             </>
+          )}
+
+          {view === "settings" && (
+            <section className="panel pad">
+              <div className="timeout-box">
+                <div className="row">
+                  <b>Pengaturan Auto-Logout</b>
+                  <span className={logoutMode === "unlimited" ? "tag ok" : "tag"}>
+                    Aktif: {logoutMode === "unlimited" ? "Unlimited" : `${logoutMinutes} Menit`}
+                  </span>
+                </div>
+
+                <div className="preset-row">
+                  {PRESET_MINUTES.map((m) => {
+                    const active = logoutMode === "minutes" && logoutMinutes === m;
+                    return (
+                      <button
+                        key={m}
+                        type="button"
+                        className={active ? "preset-btn active" : "preset-btn"}
+                        onClick={() => applyMinutes(m)}
+                      >
+                        {m} Menit
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    className={logoutMode === "unlimited" ? "preset-btn active" : "preset-btn"}
+                    onClick={handleSetUnlimited}
+                  >
+                    Unlimited
+                  </button>
+                </div>
+
+                <form className="idrow" onSubmit={handleSaveCustomMinutes}>
+                  <input
+                    type="number"
+                    min={1}
+                    max={100000}
+                    placeholder="Jumlah menit kustom (contoh: 10)"
+                    value={minutesInput}
+                    onChange={(e) => setMinutesInput(e.target.value)}
+                    aria-label="Menit kustom auto-logout"
+                  />
+                  <button type="submit" className="btn dark">
+                    Terapkan Menit
+                  </button>
+                </form>
+              </div>
+
+              <div className="actions">
+                <button type="button" className="btn dark" onClick={() => setView("dashboard")}>
+                  Kembali ke Dashboard
+                </button>
+              </div>
+            </section>
           )}
         </main>
       </div>
@@ -571,6 +709,12 @@ nav{display:grid;gap:6px}
 .head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding-bottom:20px;margin-bottom:24px;border-bottom:1px solid #e0e2f0}
 .chip{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #e0e2f0;border-radius:99px;padding:6px 16px 6px 6px;font-size:14px}
 .avatar{width:36px;height:36px;border-radius:50%;background:var(--indigo);color:#fff;display:grid;place-items:center;font-weight:700;font-family:Sora,sans-serif}
+
+.timeout-box{background:#f7f8fd;border:1px solid #e6e8f4;border-radius:16px;padding:18px;margin-bottom:22px;display:grid;gap:12px}
+.preset-row{display:flex;flex-wrap:wrap;gap:8px}
+.preset-btn{border:1px solid #d9dcef;background:#fff;color:var(--ink);border-radius:99px;padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer;transition:background .12s,color .12s,border-color .12s}
+.preset-btn:hover{background:#eef0fc;border-color:#b9c0f2}
+.preset-btn.active{background:var(--indigo);color:#fff;border-color:var(--indigo)}
 
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin-bottom:26px}
 .card{position:relative;overflow:hidden;color:#14132b;border-radius:22px;padding:22px 24px;min-height:128px;display:flex;flex-direction:column;justify-content:space-between}
@@ -627,13 +771,14 @@ label{display:block;font-weight:600;font-size:14px;margin:0 0 6px}
 .btn.sm{padding:8px 16px;font-size:13px}
 .indigo{background:var(--indigo)}.dark{background:var(--ink)}.mint{background:#0b8f66}.amber{background:#c98200}.coral{background:#e11d48}
 .btn.ghost{background:#fff;color:var(--ink);border:1px solid #d9dcef;font-size:13px}
-.row{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.row{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:10px;flex-wrap:wrap}
 .idrow{display:flex;gap:10px}
+.idrow input{flex:1}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin-bottom:22px}
 .field.wide{grid-column:1/-1}
 .actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
 .link{background:none;border:0;color:var(--indigo);font-weight:600;font-size:13px;cursor:pointer;text-decoration:underline}
-.tag{font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px}
+.tag{font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:#eceef8;color:var(--ink)}
 .tag.ok{background:#e7f8f1;color:#0a7d58}.tag.err{background:#ffe4e9;color:#c01540}
 
 .toast{position:fixed;right:24px;top:20px;z-index:20;padding:12px 18px;border-radius:12px;font-weight:600;font-size:14px;box-shadow:0 10px 30px rgba(27,26,51,.18);animation:pop .25s ease both}
