@@ -1,4 +1,4 @@
-
+import sqlite3
 from fastapi import FastAPI, HTTPException, Depends, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.middleware.cors import CORSMiddleware
@@ -8,15 +8,12 @@ from datetime import datetime, timedelta, timezone
 from jose import JWTError, jwt
 from passlib.context import CryptContext
 
-
-
-# SILAHKAN DI CLONE DAN DI RUN UNTUK MENCOBA API INI. JANGAN LUPA UNTUK MENGGANTI SECRET_KEY DENGAN KEY YANG LEBIH AMAN.
-#SAYA AKAN CEK DIPERTEMUAN SELANJUTNYA DAN SAYA BERHARAP SEMUA SUDAH BISA MENGGUNAKAN FASTAPI DAN JWT UNTUK AUTENTIKASI DAN CRUD.
 # FASTAPI
 app = FastAPI(
-    title="FastAPI CRUD + JWT",
+    title="FastAPI CRUD + JWT (SQLite)",
     version="1.0.0"
 )
+
 # CORS
 app.add_middleware(
     CORSMiddleware,
@@ -28,70 +25,85 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
 # JWT CONFIGURATION
-SECRET_KEY = "rahasia_super_aman_ganti_dengan_key_acak"
+SECRET_KEY = "RotiBakarSetoJosjis"
 ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 30
+ACCESS_TOKEN_EXPIRE_MINUTES = 5
+
+# DATABASE SQLITE SETUP
+DB_PATH = "gudangku.db"
+
+def get_db():
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+def init_db():
+    conn = get_db()
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS items (
+            id INTEGER PRIMARY KEY,
+            nama_barang TEXT NOT NULL,
+            stok INTEGER NOT NULL,
+            harga INTEGER NOT NULL,
+            keterangan TEXT NOT NULL
+        )
+    """)
+    conn.commit()
+    conn.close()
+
+# Buat tabel otomatis saat server menyala
+init_db()
+
 # PASSWORD HASH
 pwd_context = CryptContext(
     schemes=["bcrypt"],
     deprecated="auto"
 )
+
 # HTTP BEARER
 security = HTTPBearer()
+
 # MODEL DATA
 class Item(BaseModel):
     nama_barang: str
     stok: int
     harga: int
     keterangan: str
+
 # MODEL LOGIN
 class LoginRequest(BaseModel):
     username: str
     password: str
+<<<<<<< HEAD
+=======
+
+>>>>>>> radit
 # SIMULASI DATABASE USER
 users_db = {
     "admin": {
         "username": "admin",
-        # Password: agung123
-        #hashed password dihasilkan dari bcrypt hash
-        "hashed_password": 
-            "$2b$12$CIbJ.ODZfx3Q/iimd6jhaOZWTrlcRjfR2ZHGe2GaW1Jkksl2BhOXq",
+        "hashed_password": pwd_context.hash("seto123"),
         "role": "admin",
     }
 }
-# SIMULASI DATABASE ITEM
 
-items_db = {}
 # VERIFY PASSWORD
-def verify_password(
-    plain_password: str,
-    hashed_password: str
-) -> bool:
+def verify_password(plain_password: str, hashed_password: str) -> bool:
     try:
-        return pwd_context.verify(
-            plain_password,
-            hashed_password
-        )
+        return pwd_context.verify(plain_password, hashed_password)
     except Exception:
         return False
-    
+
 # CREATE JWT TOKEN
-def create_access_token(
-    data: dict,
-    expires_delta: Optional[timedelta] = None
-):
+def create_access_token(data: dict, expires_delta: Optional[timedelta] = None):
     to_encode = data.copy()
     expire = (
         datetime.now(timezone.utc)
-        +
-        (
-            expires_delta
-            or timedelta(
-                minutes=ACCESS_TOKEN_EXPIRE_MINUTES
-            )
-        )
+        + (expires_delta or timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES))
     )
+<<<<<<< HEAD
     to_encode.update({
         "exp": expire
     })
@@ -106,93 +118,68 @@ def get_current_user(
     credentials: HTTPAuthorizationCredentials =
         Depends(security)
 ):
+=======
+    to_encode.update({"exp": expire})
+    return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+
+# GET CURRENT USER
+def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
+>>>>>>> radit
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Token tidak valid atau telah kedaluwarsa.",
         headers={"WWW-Authenticate": "Bearer"},
     )
-
     token = credentials.credentials
-
     try:
-        payload = jwt.decode(
-            token,
-            SECRET_KEY,
-            algorithms=[ALGORITHM]
-        )
-
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         username = payload.get("sub")
         role = payload.get("role")
-
         if not username or not role:
             raise credentials_exception
-
     except JWTError:
         raise credentials_exception
 
     user = users_db.get(username)
-
     if user is None:
         raise credentials_exception
-
     return user
+
 # ROOT
 @app.get("/")
 async def root():
     return {
         "message": "FastAPI CRUD API is running",
         "authentication": "JWT",
+        "database": "SQLite (gudangku.db)"
     }
+
 # LOGIN
 @app.post("/login")
-async def login(
-    request: LoginRequest
-):
-    user = users_db.get(
-        request.username
-    )
-    # Username tidak ditemukan
-    if user is None:
+async def login(request: LoginRequest):
+    user = users_db.get(request.username)
+    if user is None or not verify_password(request.password, user["hashed_password"]):
         raise HTTPException(
             status_code=401,
             detail="Username atau password salah",
         )
-    # Cek password
-    password_valid = verify_password(
-        request.password,
-        user["hashed_password"]
-    )
-    if not password_valid:
-        raise HTTPException(
-            status_code=401,
-            detail="Username atau password salah",
-        )
-    # Generate JWT
     access_token = create_access_token({
-        "sub":
-            user["username"],
-        "role":
-            user["role"],
+        "sub": user["username"],
+        "role": user["role"],
     })
     return {
-        "access_token":
-            access_token,
-        "token_type":
-            "bearer",
+        "access_token": access_token,
+        "token_type": "bearer",
     }
+
 # CEK USER LOGIN
 @app.get("/me")
-async def get_me(
-    current_user: dict =
-        Depends(get_current_user)
-
-):
+async def get_me(current_user: dict = Depends(get_current_user)):
     return {
-        "username":
-            current_user["username"],
-        "role":
-            current_user["role"],
+        "username": current_user["username"],
+        "role": current_user["role"],
     }
+<<<<<<< HEAD
 # CREATE - POST
 
 
@@ -225,24 +212,30 @@ async def create_item_auto(
 
 
 # WAJIB JWT SUDAH LOGIN
+=======
+
+# CREATE - POST (WAJIB JWT)
+>>>>>>> radit
 @app.post("/items/{item_id}")
 async def create_item(
     item_id: int,
     item: Item,
-    current_user: dict =
-        Depends(get_current_user)
+    current_user: dict = Depends(get_current_user)
 ):
-    if item_id in items_db:
-        raise HTTPException(
-            status_code=409,
-            detail="Item already exists"
-        )
-    items_db[item_id] = item.model_dump()
-    return {
-        "message":
-            f"Item created successfully by "
-            f"{current_user['username']}",
+    conn = get_db()
+    existing = conn.execute("SELECT id FROM items WHERE id = ?", (item_id,)).fetchone()
+    if existing:
+        conn.close()
+        raise HTTPException(status_code=409, detail="Item already exists")
 
+    conn.execute(
+        "INSERT INTO items (id, nama_barang, stok, harga, keterangan) VALUES (?, ?, ?, ?, ?)",
+        (item_id, item.nama_barang, item.stok, item.harga, item.keterangan),
+    )
+    conn.commit()
+    conn.close()
+
+<<<<<<< HEAD
         "item":
             items_db[item_id],
     }
@@ -264,49 +257,84 @@ async def read_item(item_id: int):
 
 # UPDATE - PUT
 # WAJIB JWT
+=======
+    return {
+        "message": f"Item created successfully by {current_user['username']}",
+        "item": item.model_dump(),
+    }
+
+# READ ALL - GET
+@app.get("/items")
+async def list_items():
+    conn = get_db()
+    rows = conn.execute("SELECT id, nama_barang, stok, harga, keterangan FROM items ORDER BY id ASC").fetchall()
+    conn.close()
+    return [dict(row) for row in rows]
+
+# READ - GET BY ID
+@app.get("/items/{item_id}")
+async def read_item(item_id: int):
+    conn = get_db()
+    row = conn.execute(
+        "SELECT nama_barang, stok, harga, keterangan FROM items WHERE id = ?",
+        (item_id,),
+    ).fetchone()
+    conn.close()
+
+    if row is None:
+        raise HTTPException(status_code=404, detail="Item nggak Ada")
+
+    return {
+        "item_id": item_id,
+        "item": dict(row),
+    }
+
+# UPDATE - PUT (WAJIB JWT)
+>>>>>>> radit
 @app.put("/items/{item_id}")
 async def update_item(
     item_id: int,
     item: Item,
-    current_user: dict =
-        Depends(get_current_user)
+    current_user: dict = Depends(get_current_user)
 ):
-    if item_id not in items_db:
-        raise HTTPException(
-            status_code=404,
-            detail="Item not found"
-        )
-    items_db[item_id] = item.model_dump()
+    conn = get_db()
+    existing = conn.execute("SELECT id FROM items WHERE id = ?", (item_id,)).fetchone()
+    if existing is None:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Item not found")
+
+    conn.execute(
+        "UPDATE items SET nama_barang = ?, stok = ?, harga = ?, keterangan = ? WHERE id = ?",
+        (item.nama_barang, item.stok, item.harga, item.keterangan, item_id),
+    )
+    conn.commit()
+    conn.close()
+
     return {
-        "message":
-            f"Item updated successfully by "
-            f"{current_user['username']}",
-        "item":
-            items_db[item_id],
+        "message": f"Item updated successfully by {current_user['username']}",
+        "item": item.model_dump(),
     }
-# DELETE
-# WAJIB JWT
+
+# DELETE (WAJIB JWT)
 @app.delete("/items/{item_id}")
 async def delete_item(
     item_id: int,
-    current_user: dict =
-        Depends(get_current_user)
+    current_user: dict = Depends(get_current_user)
 ):
-    if item_id not in items_db:
-        raise HTTPException(
-            status_code=404,
-            detail="Item not found"
-        )
-    deleted_item = items_db.pop(
-        item_id
-    )
+    conn = get_db()
+    row = conn.execute(
+        "SELECT nama_barang, stok, harga, keterangan FROM items WHERE id = ?",
+        (item_id,),
+    ).fetchone()
+    if row is None:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Item not found")
+
+    conn.execute("DELETE FROM items WHERE id = ?", (item_id,))
+    conn.commit()
+    conn.close()
+
     return {
-        "message":
-            f"Item deleted successfully by "
-            f"{current_user['username']}",
-
-        "deleted_item":
-            deleted_item,
+        "message": f"Item deleted successfully by {current_user['username']}",
+        "deleted_item": dict(row),
     }
-
-#pip install fastapi uvicorn python-jose[cryptography] passlib[bcrypt]

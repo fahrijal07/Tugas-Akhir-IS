@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+<<<<<<< HEAD
 import { Young_Serif, Nunito } from "next/font/google";
 import "./globals.css";
 
@@ -24,4 +25,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );
+=======
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: "TOKO | FastAPI System",
+  description: "Dashboard pengelolaan data barang",
+};
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return <html lang="id"><body>{children}</body></html>;
+>>>>>>> radit
 }
