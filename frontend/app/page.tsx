@@ -266,8 +266,9 @@ fillForm({ id: Number(targetId), ...(data.item ?? data) });
     }
   }
 
-  const maxStock = Math.max(1, ...items.map((it) => num(it[STOCK_KEY])));
-  const lowCount = items.filter((it) => num(it[STOCK_KEY]) <= LOW_STOCK).length;
+const maxStock = Math.max(1, ...items.map((it) => num(it[STOCK_KEY])));
+  const outCount = items.filter((it) => num(it[STOCK_KEY]) === 0).length;
+  const lowCount = items.filter((it) => num(it[STOCK_KEY]) > 0 && num(it[STOCK_KEY]) <= LOW_STOCK).length;
 
   // ===== CARI & URUTKAN =====
   const visibleItems = items
@@ -366,8 +367,17 @@ fillForm({ id: Number(targetId), ...(data.item ?? data) });
             </button>
           </nav>
           <div className="alert">
-            <b>Stok menipis</b>
-            <span>{lowCount > 0 ? `${lowCount} barang perlu segera diisi ulang.` : "Semua stok masih aman."}</span>
+            <b>Status stok</b>
+            <span>
+              {outCount === 0 && lowCount === 0
+                ? "Semua stok masih aman."
+                : [
+                    outCount > 0 ? `${outCount} barang habis` : "",
+                    lowCount > 0 ? `${lowCount} barang menipis` : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" & ") + "."}
+            </span>
           </div>
           <button className="out" onClick={logout}>Keluar</button>
         </aside>
@@ -456,12 +466,14 @@ fillForm({ id: Number(targetId), ...(data.item ?? data) });
                               }
                               if (f.key === STOCK_KEY) {
                                 const v = num(it[f.key]);
-                                const low = v <= LOW_STOCK;
+                                const empty = v === 0;
+                                const low = v > 0 && v <= LOW_STOCK;
                                 return (
                                   <td key={f.key}>
                                     <div className="stock">
-                                      <div className="track"><div style={{ width: `${Math.max(6, (v / maxStock) * 100)}%`, background: low ? "#f43f5e" : "#4f46e5" }} /></div>
-                                      <b className={low ? "lowtxt" : ""}>{v}</b>
+                                      <div className="track"><div style={{ width: empty ? "0%" : `${Math.max(6, (v / maxStock) * 100)}%`, background: low ? "#f43f5e" : "#4f46e5" }} /></div>
+                                      <b className={empty || low ? "lowtxt" : ""}>{v}</b>
+                                      {empty && <span className="low">Habis</span>}
                                       {low && <span className="low">Menipis</span>}
                                     </div>
                                   </td>
