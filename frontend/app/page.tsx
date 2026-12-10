@@ -26,8 +26,160 @@ type Item = { id: number; [key: string]: string | number | null };
 type Form = Record<string, string>;
 type Notice = { text: string; error: boolean } | null;
 type LogoutMode = "minutes" | "unlimited";
+type Theme = "light" | "dark" | "system";
+type Language = "id" | "en";
 
 const emptyForm: Form = Object.fromEntries(FIELDS.map((f) => [f.key, ""]));
+const text = {
+  id: {
+    loginTitle: "Masuk ke Gudang",
+    loginDescription: "Kelola stok barang dari satu tempat.",
+    processing: "Memproses...",
+    login: "Masuk",
+    dashboard: "Dashboard",
+    dataForm: "Form Isian Data",
+    settings: "Pengaturan",
+    stockStatus: "Status stok",
+    allStockSafe: "Semua stok masih aman.",
+    outOfStock: "barang habis",
+    lowStock: "barang menipis",
+    logout: "Keluar",
+    dashboardTitle: "Dashboard Data Item",
+    dashboardDescription: "Ringkasan dan daftar lengkap data yang tersimpan di server",
+    formTitle: "Form Entri & Edit Data",
+    formDescription: "Kelola data secara real-time",
+    settingsDescription: "Atur preferensi website dan durasi auto-logout sesi aktif",
+    totalRecords: "Total Record",
+    data: "Data",
+    selectedId: "Selected ID",
+    apiConnection: "Koneksi API",
+    checking: "Mengecek...",
+    connected: "Terhubung",
+    disconnected: "Terputus",
+    dataList: "Daftar Data",
+    refreshTable: "Refresh Table",
+    searchItem: "Cari nama barang...",
+    sort: "Urutkan",
+    sortById: "Urutkan: ID",
+    sortName: "Nama (A-Z)",
+    sortStock: "Stok (sedikit ke banyak)",
+    sortPrice: "Harga (murah ke mahal)",
+    actions: "Aksi",
+    noData: "Belum ada data. Tambahkan lewat Form Isian Data.",
+    itemNotFound: "Barang tidak ditemukan.",
+    out: "Habis",
+    low: "Menipis",
+    editInForm: "Edit di Form",
+    jsonPreview: "Preview JSON Selected Item (ID",
+    clickRow: "Klik salah satu baris untuk melihat datanya.",
+    targetId: "Target ID",
+    registered: "ID Sudah Terdaftar",
+    notRegistered: "ID Belum Terdaftar",
+    enterId: "Masukkan ID...",
+    loadData: "Muat Data (GET)",
+    itemEditor: "Input / Edit Data Item",
+    clearForm: "Kosongkan Form",
+    addNew: "Tambah Baru (POST)",
+    update: "Perbarui (PUT)",
+    delete: "Hapus Data",
+    preferences: "Preferensi Website",
+    theme: "Tema",
+    language: "Bahasa",
+    light: "Terang",
+    dark: "Gelap",
+    system: "Sistem",
+    autoLogoutSettings: "Pengaturan Auto-Logout",
+    active: "Aktif:",
+    minutes: "Menit",
+    customMinutes: "Jumlah menit kustom (contoh: 10)",
+    customMinutesLabel: "Menit kustom auto-logout",
+    applyMinutes: "Terapkan Menit",
+    backToDashboard: "Kembali ke Dashboard",
+    itemName: "Nama Barang",
+    stock: "Stok",
+    description: "Keterangan",
+    itemNamePlaceholder: "Contoh: Roti Keju",
+    stockPlaceholder: "Jumlah stok",
+    pricePlaceholder: "Harga barang",
+    descriptionPlaceholder: "Keterangan singkat",
+    sessionExpired: "Sesi habis. Silakan login lagi.",
+    sessionExpiredMinutes: "Sesi habis ({minutes} menit). Silakan login lagi.",
+  },
+  en: {
+    loginTitle: "Sign in to Gudangku",
+    loginDescription: "Manage your inventory in one place.",
+    processing: "Signing in...",
+    login: "Sign in",
+    dashboard: "Dashboard",
+    dataForm: "Item Form",
+    settings: "Settings",
+    stockStatus: "Stock status",
+    allStockSafe: "All stock levels are healthy.",
+    outOfStock: "out of stock",
+    lowStock: "low-stock item(s)",
+    logout: "Sign out",
+    dashboardTitle: "Item Dashboard",
+    dashboardDescription: "Summary and complete list of data stored on the server",
+    formTitle: "Add & Edit Items",
+    formDescription: "Manage data in real time",
+    settingsDescription: "Manage app preferences and active session auto-logout",
+    totalRecords: "Total Records",
+    data: "Items",
+    selectedId: "Selected ID",
+    apiConnection: "API Connection",
+    checking: "Checking...",
+    connected: "Connected",
+    disconnected: "Disconnected",
+    dataList: "Item List",
+    refreshTable: "Refresh table",
+    searchItem: "Search item name...",
+    sort: "Sort",
+    sortById: "Sort: ID",
+    sortName: "Name (A-Z)",
+    sortStock: "Stock (low to high)",
+    sortPrice: "Price (low to high)",
+    actions: "Actions",
+    noData: "No data yet. Add items using the item form.",
+    itemNotFound: "No items found.",
+    out: "Out",
+    low: "Low",
+    editInForm: "Edit item",
+    jsonPreview: "Selected item JSON preview (ID",
+    clickRow: "Select a row to view its data.",
+    targetId: "Target ID",
+    registered: "ID is registered",
+    notRegistered: "ID is not registered",
+    enterId: "Enter ID...",
+    loadData: "Load data (GET)",
+    itemEditor: "Add / Edit Item",
+    clearForm: "Clear form",
+    addNew: "Add new (POST)",
+    update: "Update (PUT)",
+    delete: "Delete item",
+    preferences: "App Preferences",
+    theme: "Theme",
+    language: "Language",
+    light: "Light",
+    dark: "Dark",
+    system: "System",
+    autoLogoutSettings: "Auto-Logout Settings",
+    active: "Active:",
+    minutes: "Minutes",
+    customMinutes: "Custom duration in minutes (e.g. 10)",
+    customMinutesLabel: "Custom auto-logout minutes",
+    applyMinutes: "Apply duration",
+    backToDashboard: "Back to dashboard",
+    itemName: "Item Name",
+    stock: "Stock",
+    description: "Description",
+    itemNamePlaceholder: "Example: Cheese Bread",
+    stockPlaceholder: "Stock quantity",
+    pricePlaceholder: "Item price",
+    descriptionPlaceholder: "Short description",
+    sessionExpired: "Session expired. Please sign in again.",
+    sessionExpiredMinutes: "Session expired ({minutes} minutes). Please sign in again.",
+  },
+} as const;
 const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 const hue = (s: string) => {
   let h = 0;
@@ -58,6 +210,15 @@ function JsonView({ obj }: { obj: Item }) {
 export default function Home() {
   const [token, setToken] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
+  const [theme, setTheme] = useState<Theme>(() => {
+    if (typeof window === "undefined") return "system";
+    const savedTheme = window.localStorage.getItem("app_theme");
+    return savedTheme === "light" || savedTheme === "dark" ? savedTheme : "system";
+  });
+  const [language, setLanguage] = useState<Language>(() => {
+    if (typeof window === "undefined") return "id";
+    return window.localStorage.getItem("app_language") === "en" ? "en" : "id";
+  });
   const [view, setView] = useState<"dashboard" | "form" | "settings">("dashboard");
   const [items, setItems] = useState<Item[]>([]);
   const [online, setOnline] = useState<boolean | null>(null);
@@ -88,6 +249,28 @@ export default function Home() {
     localStorage.removeItem("token"); // hapus token lama, wajib login tiap refresh
     setReady(true);
   }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+    localStorage.setItem("app_theme", theme);
+    localStorage.setItem("app_language", language);
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.lang = language;
+  }, [ready, theme, language]);
+
+  const t = text[language];
+  const fieldLabel = (key: string) => {
+    if (key === "nama_barang") return t.itemName;
+    if (key === "stok") return t.stock;
+    if (key === "harga") return language === "id" ? "Harga (Rp)" : "Price";
+    return t.description;
+  };
+  const fieldPlaceholder = (key: string) => {
+    if (key === "nama_barang") return t.itemNamePlaceholder;
+    if (key === "stok") return t.stockPlaceholder;
+    if (key === "harga") return t.pricePlaceholder;
+    return t.descriptionPlaceholder;
+  };
 
   const who = useMemo(() => {
     try {
@@ -133,7 +316,10 @@ export default function Home() {
 
     const keluar = () => {
       logout();
-      setNotice({ text: `Sesi habis (${logoutMinutes} menit). Silakan login lagi.`, error: true });
+      setNotice({
+        text: text[language].sessionExpiredMinutes.replace("{minutes}", String(logoutMinutes)),
+        error: true,
+      });
       setTimeout(() => setNotice(null), 6000);
     };
 
@@ -144,7 +330,7 @@ export default function Home() {
 
     const t = setTimeout(keluar, Math.min(sisa, MAX_TIMEOUT_MS));
     return () => clearTimeout(t);
-  }, [token, sessionStart, logoutMode, logoutMinutes, logout]);
+  }, [token, sessionStart, logoutMode, logoutMinutes, logout, language]);
 
   // Semua request ke backend lewat sini (otomatis bawa token JWT)
   const request = useCallback(
@@ -155,7 +341,7 @@ export default function Home() {
       });
       if (res.status === 401) {
         logout();
-        throw new Error("Sesi habis. Silakan masuk lagi.");
+        throw new Error(t.sessionExpired);
       }
       const data = await res.json().catch(() => null);
       if (!res.ok) {
@@ -164,13 +350,13 @@ export default function Home() {
           typeof d === "string"
             ? d
             : res.status === 403
-            ? "Akses ditolak: role akun ini tidak cukup."
+            ? language === "id" ? "Akses ditolak: role akun ini tidak cukup." : "Access denied: this account role is insufficient."
             : `Error ${res.status}`
         );
       }
       return data;
     },
-    [token, logout]
+    [token, logout, t.sessionExpired, language]
   );
 
   // ===== GET semua =====
@@ -181,9 +367,9 @@ export default function Home() {
       setOnline(true);
     } catch (e) {
       setOnline(false);
-      notify(e instanceof Error ? e.message : "Gagal memuat data", true);
+      notify(e instanceof Error ? e.message : language === "id" ? "Gagal memuat data." : "Failed to load items.", true);
     }
-  }, [request, notify]);
+  }, [request, notify, language]);
 
   useEffect(() => {
     if (token) loadItems();
@@ -207,11 +393,19 @@ export default function Home() {
         });
       }
       const data = await res.json();
-      if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Username atau password salah.");
+      if (!res.ok) {
+        throw new Error(typeof data.detail === "string"
+          ? data.detail
+          : language === "id" ? "Username atau password salah." : "Incorrect username or password.");
+      }
       setToken(data.access_token);
       setPassword("");
     } catch (err) {
-      notify(err instanceof Error ? err.message : "Server tidak bisa dihubungi. Pastikan backend berjalan.", true);
+      notify(err instanceof Error
+        ? err.message
+        : language === "id"
+          ? "Server tidak bisa dihubungi. Pastikan backend berjalan."
+          : "Cannot reach the server. Make sure the backend is running.", true);
     } finally {
       setLoading(false);
     }
@@ -234,7 +428,7 @@ export default function Home() {
     const body: Record<string, string | number> = {};
     for (const f of FIELDS) {
       const v = (form[f.key] ?? "").trim();
-      if (!v) throw new Error(`${f.label} belum diisi.`);
+      if (!v) throw new Error(language === "id" ? `${fieldLabel(f.key)} belum diisi.` : `${fieldLabel(f.key)} is required.`);
       body[f.key] = f.type === "number" ? Number(v) : v;
     }
     return body;
@@ -242,14 +436,14 @@ export default function Home() {
 
   // ===== GET by ID =====
   async function handleLoadById() {
-    if (!targetId.trim()) return notify("Masukkan ID dulu.", true);
+    if (!targetId.trim()) return notify(language === "id" ? "Masukkan ID dulu." : "Enter an ID first.", true);
     try {
       const data = await request(`${ITEMS_URL}/${targetId}`);
       fillForm({ id: Number(targetId), ...(data.item ?? data) });
-      notify("Data dimuat.");
+      notify(language === "id" ? "Data dimuat." : "Item loaded.");
     } catch (e) {
       setIdStatus("missing");
-      notify(e instanceof Error ? e.message : "ID tidak ditemukan.", true);
+      notify(e instanceof Error ? e.message : language === "id" ? "ID tidak ditemukan." : "ID not found.", true);
     }
   }
 
@@ -259,39 +453,39 @@ export default function Home() {
       const nextId = items.length ? Math.max(...items.map((it) => it.id)) + 1 : 1;
       const id = targetId.trim() || String(nextId);
       await request(`${ITEMS_URL}/${id}`, { method: "POST", body: JSON.stringify(buildBody()) });
-      notify(`Data ditambahkan dengan ID ${id}.`);
+      notify(language === "id" ? `Data ditambahkan dengan ID ${id}.` : `Item added with ID ${id}.`);
       setTargetId(id);
       setIdStatus("found");
       loadItems();
     } catch (e) {
-      notify(e instanceof Error ? e.message : "Gagal menambah data.", true);
+      notify(e instanceof Error ? e.message : language === "id" ? "Gagal menambah data." : "Failed to add item.", true);
     }
   }
 
   // ===== PUT =====
   async function handleUpdate() {
-    if (!targetId.trim()) return notify("Isi Target ID atau pilih data dulu.", true);
+    if (!targetId.trim()) return notify(language === "id" ? "Isi Target ID atau pilih data dulu." : "Enter a target ID or select an item first.", true);
     try {
       await request(`${ITEMS_URL}/${targetId}`, { method: "PUT", body: JSON.stringify(buildBody()) });
-      notify("Data diperbarui.");
+      notify(language === "id" ? "Data diperbarui." : "Item updated.");
       loadItems();
     } catch (e) {
-      notify(e instanceof Error ? e.message : "Gagal memperbarui data.", true);
+      notify(e instanceof Error ? e.message : language === "id" ? "Gagal memperbarui data." : "Failed to update item.", true);
     }
   }
 
   // ===== DELETE =====
   async function handleDelete() {
-    if (!targetId.trim()) return notify("Isi Target ID atau pilih data dulu.", true);
-    if (!confirm(`Hapus data dengan ID ${targetId}?`)) return;
+    if (!targetId.trim()) return notify(language === "id" ? "Isi Target ID atau pilih data dulu." : "Enter a target ID or select an item first.", true);
+    if (!confirm(language === "id" ? `Hapus data dengan ID ${targetId}?` : `Delete item with ID ${targetId}?`)) return;
     try {
       await request(`${ITEMS_URL}/${targetId}`, { method: "DELETE" });
-      notify("Data dihapus.");
+      notify(language === "id" ? "Data dihapus." : "Item deleted.");
       setSelected(null);
       clearForm();
       loadItems();
     } catch (e) {
-      notify(e instanceof Error ? e.message : "Gagal menghapus data.", true);
+      notify(e instanceof Error ? e.message : language === "id" ? "Gagal menghapus data." : "Failed to delete item.", true);
     }
   }
 
@@ -304,14 +498,14 @@ export default function Home() {
     setSessionStart(Date.now());
     localStorage.setItem(`logout_mode_${who}`, "minutes");
     localStorage.setItem(`logout_minutes_${who}`, String(clean));
-    notify(`Auto-logout diatur ke ${clean} menit.`);
+    notify(language === "id" ? `Auto-logout diatur ke ${clean} menit.` : `Auto-logout set to ${clean} minutes.`);
   }
 
   function handleSaveCustomMinutes(e: React.FormEvent) {
     e.preventDefault();
     const parsed = Number(minutesInput);
     if (!Number.isFinite(parsed) || parsed <= 0) {
-      return notify("Masukkan jumlah menit lebih dari 0.", true);
+      return notify(language === "id" ? "Masukkan jumlah menit lebih dari 0." : "Enter a duration greater than 0 minutes.", true);
     }
     applyMinutes(parsed);
   }
@@ -319,7 +513,7 @@ export default function Home() {
   function handleSetUnlimited() {
     setLogoutMode("unlimited");
     localStorage.setItem(`logout_mode_${who}`, "unlimited");
-    notify("Auto-logout diatur ke Unlimited.");
+    notify(language === "id" ? "Auto-logout diatur ke Unlimited." : "Auto-logout set to unlimited.");
   }
 
   const maxStock = Math.max(1, ...items.map((it) => num(it[STOCK_KEY])));
@@ -364,13 +558,13 @@ export default function Home() {
                 />
               ))}
             </svg>
-            <p>Setiap barang punya tempatnya.</p>
+            <p>{language === "id" ? "Setiap barang punya tempatnya." : "A place for everything."}</p>
           </section>
           <form className="login-form" onSubmit={handleLogin}>
-            <h1>Masuk ke Gudang</h1>
-            <p className="muted">Kelola stok barang dari satu tempat.</p>
+            <h1>{t.loginTitle}</h1>
+            <p className="muted">{t.loginDescription}</p>
             {notice && <div className={`notice ${notice.error ? "err" : "ok"}`}>{notice.text}</div>}
-            <label htmlFor="u">Username</label>
+            <label htmlFor="u">{language === "id" ? "Username" : "Username"}</label>
             <input id="u" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" required />
             <label htmlFor="p">Password</label>
             <div className="pw">
@@ -386,7 +580,9 @@ export default function Home() {
                 type="button"
                 className="eye"
                 onClick={() => setShowPw(!showPw)}
-                aria-label={showPw ? "Sembunyikan password" : "Tampilkan password"}
+                aria-label={showPw
+                  ? language === "id" ? "Sembunyikan password" : "Hide password"
+                  : language === "id" ? "Tampilkan password" : "Show password"}
               >
                 {showPw ? (
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -401,7 +597,7 @@ export default function Home() {
                 )}
               </button>
             </div>
-            <button className="btn indigo" disabled={loading}>{loading ? "Memproses..." : "Masuk"}</button>
+            <button className="btn indigo" disabled={loading}>{loading ? t.processing : t.login}</button>
           </form>
         </div>
       </>
@@ -425,29 +621,29 @@ export default function Home() {
           </div>
           <nav>
             <button className={view === "dashboard" ? "nav on" : "nav"} onClick={() => setView("dashboard")}>
-              Dashboard <span className="count">{items.length}</span>
+              {t.dashboard} <span className="count">{items.length}</span>
             </button>
             <button className={view === "form" ? "nav on" : "nav"} onClick={() => setView("form")}>
-              Form Isian Data
+              {t.dataForm}
             </button>
             <button className={view === "settings" ? "nav on" : "nav"} onClick={() => setView("settings")}>
-              Settings
+              {t.settings}
             </button>
           </nav>
           <div className="alert">
-            <b>Status stok</b>
+            <b>{t.stockStatus}</b>
             <span>
               {outCount === 0 && lowCount === 0
-                ? "Semua stok masih aman."
+                ? t.allStockSafe
                 : [
-                    outCount > 0 ? `${outCount} barang habis` : "",
-                    lowCount > 0 ? `${lowCount} barang menipis` : "",
+                    outCount > 0 ? `${outCount} ${t.outOfStock}` : "",
+                    lowCount > 0 ? `${lowCount} ${t.lowStock}` : "",
                   ]
                     .filter(Boolean)
                     .join(" & ") + "."}
             </span>
           </div>
-          <button className="out" onClick={logout}>Keluar</button>
+          <button className="out" onClick={logout}>{t.logout}</button>
         </aside>
 
         <main className="main">
@@ -457,20 +653,20 @@ export default function Home() {
             <div>
               {view === "dashboard" && (
                 <>
-                  <h1>Dashboard Data Item</h1>
-                  <p className="muted">Ringkasan dan daftar lengkap data yang tersimpan di server</p>
+                  <h1>{t.dashboardTitle}</h1>
+                  <p className="muted">{t.dashboardDescription}</p>
                 </>
               )}
               {view === "form" && (
                 <>
-                  <h1>Form Entri &amp; Edit Data</h1>
-                  <p className="muted">Kelola data secara real-time</p>
+                  <h1>{t.formTitle}</h1>
+                  <p className="muted">{t.formDescription}</p>
                 </>
               )}
               {view === "settings" && (
                 <>
-                  <h1>Settings</h1>
-                  <p className="muted">Atur durasi auto-logout sesi aktif</p>
+                  <h1>{t.settings}</h1>
+                  <p className="muted">{t.settingsDescription}</p>
                 </>
               )}
             </div>
@@ -486,31 +682,31 @@ export default function Home() {
               <section className="stats">
                 <div className="card green">
                   <i className="s1" /><i className="s2" />
-                  <span>Total Record</span><b>{items.length} Data</b>
+                  <span>{t.totalRecords}</span><b>{items.length} {t.data}</b>
                 </div>
                 <div className="card blue">
                   <i className="s1" /><i className="s2" />
-                  <span>Selected ID</span><b>{selected ? `#${selected.id}` : "-"}</b>
+                  <span>{t.selectedId}</span><b>{selected ? `#${selected.id}` : "-"}</b>
                 </div>
                 <div className="card yellow">
                   <i className="s1" /><i className="s2" />
-                  <span>Koneksi API</span>
-                  <b className="conn"><em className={online ? "dot on" : "dot"} />{online === null ? "Mengecek..." : online ? "Terhubung" : "Terputus"}</b>
+                  <span>{t.apiConnection}</span>
+                  <b className="conn"><em className={online ? "dot on" : "dot"} />{online === null ? t.checking : online ? t.connected : t.disconnected}</b>
                 </div>
               </section>
 
               <section className="panel">
                 <div className="panel-h">
-                  <b>Daftar Data</b>
-                  <button className="btn ghost" onClick={loadItems}>Refresh Table</button>
+                  <b>{t.dataList}</b>
+                  <button className="btn ghost" onClick={loadItems}>{t.refreshTable}</button>
                 </div>
                 <div className="idrow" style={{ padding: "0 22px 14px" }}>
-                  <input placeholder="Cari nama barang..." value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Cari nama barang" />
-                  <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} aria-label="Urutkan" style={{ padding: "0 12px", border: "1px solid #dfe1f0", borderRadius: 12, fontFamily: "inherit" }}>
-                    <option value="id">Urutkan: ID</option>
-                    <option value="nama">Nama (A-Z)</option>
-                    <option value="stok">Stok (sedikit ke banyak)</option>
-                    <option value="harga">Harga (murah ke mahal)</option>
+                  <input placeholder={t.searchItem} value={search} onChange={(e) => setSearch(e.target.value)} aria-label={t.searchItem} />
+                  <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} aria-label={t.sort} style={{ padding: "0 12px", border: "1px solid #dfe1f0", borderRadius: 12, fontFamily: "inherit" }}>
+                    <option value="id">{t.sortById}</option>
+                    <option value="nama">{t.sortName}</option>
+                    <option value="stok">{t.sortStock}</option>
+                    <option value="harga">{t.sortPrice}</option>
                   </select>
                 </div>
                 <div className="scroll">
@@ -518,13 +714,13 @@ export default function Home() {
                     <thead>
                       <tr>
                         <th>ID</th>
-                        {FIELDS.map((f) => <th key={f.key}>{f.label}</th>)}
-                        <th>Aksi</th>
+                        {FIELDS.map((f) => <th key={f.key}>{fieldLabel(f.key)}</th>)}
+                        <th>{t.actions}</th>
                       </tr>
                     </thead>
                     <tbody>
                       {visibleItems.length === 0 ? (
-                        <tr><td colSpan={FIELDS.length + 2} className="empty">{items.length === 0 ? "Belum ada data. Tambahkan lewat Form Isian Data." : "Barang tidak ditemukan."}</td></tr>
+                        <tr><td colSpan={FIELDS.length + 2} className="empty">{items.length === 0 ? t.noData : t.itemNotFound}</td></tr>
                       ) : (
                         visibleItems.map((it) => (
                           <tr key={it.id} className={selected?.id === it.id ? "sel" : ""} onClick={() => setSelected(it)}>
@@ -552,8 +748,8 @@ export default function Home() {
                                     <div className="stock">
                                       <div className="track"><div style={{ width: empty ? "0%" : `${Math.max(6, (v / maxStock) * 100)}%`, background: low ? "#f43f5e" : "#4f46e5" }} /></div>
                                       <b className={empty || low ? "lowtxt" : ""}>{v}</b>
-                                      {empty && <span className="low">Habis</span>}
-                                      {low && <span className="low">Menipis</span>}
+                                      {empty && <span className="low">{t.out}</span>}
+                                      {low && <span className="low">{t.low}</span>}
                                     </div>
                                   </td>
                                 );
@@ -563,7 +759,7 @@ export default function Home() {
                             })}
                             <td>
                               <button className="btn dark sm" onClick={(e) => { e.stopPropagation(); fillForm(it); setView("form"); }}>
-                                Edit di Form
+                                {t.editInForm}
                               </button>
                             </td>
                           </tr>
@@ -575,8 +771,8 @@ export default function Home() {
               </section>
 
               <section className="code">
-                <b>Preview JSON Selected Item (ID {selected ? selected.id : "-"})</b>
-                {selected ? <JsonView obj={selected} /> : <pre>Klik salah satu baris untuk melihat datanya.</pre>}
+                <b>{t.jsonPreview} {selected ? selected.id : "-"})</b>
+                {selected ? <JsonView obj={selected} /> : <pre>{t.clickRow}</pre>}
               </section>
             </>
           )}
@@ -585,33 +781,33 @@ export default function Home() {
             <>
               <section className="panel pad">
                 <div className="row">
-                  <b>Target ID</b>
-                  {idStatus === "found" && <span className="tag ok">ID Sudah Terdaftar</span>}
-                  {idStatus === "missing" && <span className="tag err">ID Belum Terdaftar</span>}
+                  <b>{t.targetId}</b>
+                  {idStatus === "found" && <span className="tag ok">{t.registered}</span>}
+                  {idStatus === "missing" && <span className="tag err">{t.notRegistered}</span>}
                 </div>
                 <div className="idrow">
-                  <input placeholder="Masukkan ID..." value={targetId} onChange={(e) => { setTargetId(e.target.value); setIdStatus("unknown"); }} aria-label="Target ID" />
-                  <button className="btn dark" onClick={handleLoadById}>Muat Data (GET)</button>
+                  <input placeholder={t.enterId} value={targetId} onChange={(e) => { setTargetId(e.target.value); setIdStatus("unknown"); }} aria-label={t.targetId} />
+                  <button className="btn dark" onClick={handleLoadById}>{t.loadData}</button>
                 </div>
               </section>
 
               <section className="panel pad">
                 <div className="row">
-                  <b>Input / Edit Data Item</b>
-                  <button className="link" onClick={clearForm}>Kosongkan Form</button>
+                  <b>{t.itemEditor}</b>
+                  <button className="link" onClick={clearForm}>{t.clearForm}</button>
                 </div>
                 <div className="grid">
                   {FIELDS.map((f) => (
                     <div key={f.key} className={f.key === "description" ? "field wide" : "field"}>
-                      <label htmlFor={f.key}>{f.label}</label>
-                      <input id={f.key} type={f.type} placeholder={f.placeholder} value={form[f.key]} onChange={(e) => setForm({ ...form, [f.key]: e.target.value })} />
+                      <label htmlFor={f.key}>{fieldLabel(f.key)}</label>
+                      <input id={f.key} type={f.type} placeholder={fieldPlaceholder(f.key)} value={form[f.key]} onChange={(e) => setForm({ ...form, [f.key]: e.target.value })} />
                     </div>
                   ))}
                 </div>
                 <div className="actions">
-                  <button className="btn mint" onClick={handleCreate}>Tambah Baru (POST)</button>
-                  <button className="btn amber" onClick={handleUpdate}>Perbarui (PUT)</button>
-                  <button className="btn coral" onClick={handleDelete}>Hapus Data</button>
+                  <button className="btn mint" onClick={handleCreate}>{t.addNew}</button>
+                  <button className="btn amber" onClick={handleUpdate}>{t.update}</button>
+                  <button className="btn coral" onClick={handleDelete}>{t.delete}</button>
                 </div>
               </section>
             </>
@@ -620,10 +816,41 @@ export default function Home() {
           {view === "settings" && (
             <section className="panel pad">
               <div className="timeout-box">
+                <b>{t.preferences}</b>
+                <div className="settings-grid">
+                  <div className="field">
+                    <label htmlFor="theme-setting">{t.theme}</label>
+                    <select
+                      id="theme-setting"
+                      className="settings-select"
+                      value={theme}
+                      onChange={(e) => setTheme(e.target.value as Theme)}
+                    >
+                      <option value="light">{t.light}</option>
+                      <option value="dark">{t.dark}</option>
+                      <option value="system">{t.system}</option>
+                    </select>
+                  </div>
+                  <div className="field">
+                    <label htmlFor="language-setting">{t.language}</label>
+                    <select
+                      id="language-setting"
+                      className="settings-select"
+                      value={language}
+                      onChange={(e) => setLanguage(e.target.value as Language)}
+                    >
+                      <option value="id">Indonesia (ID)</option>
+                      <option value="en">English (EN)</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div className="timeout-box">
                 <div className="row">
-                  <b>Pengaturan Auto-Logout</b>
+                  <b>{t.autoLogoutSettings}</b>
                   <span className={logoutMode === "unlimited" ? "tag ok" : "tag"}>
-                    Aktif: {logoutMode === "unlimited" ? "Unlimited" : `${logoutMinutes} Menit`}
+                    {t.active} {logoutMode === "unlimited" ? "Unlimited" : `${logoutMinutes} ${t.minutes}`}
                   </span>
                 </div>
 
@@ -637,7 +864,7 @@ export default function Home() {
                         className={active ? "preset-btn active" : "preset-btn"}
                         onClick={() => applyMinutes(m)}
                       >
-                        {m} Menit
+                        {m} {t.minutes}
                       </button>
                     );
                   })}
@@ -655,20 +882,20 @@ export default function Home() {
                     type="number"
                     min={1}
                     max={100000}
-                    placeholder="Jumlah menit kustom (contoh: 10)"
+                    placeholder={t.customMinutes}
                     value={minutesInput}
                     onChange={(e) => setMinutesInput(e.target.value)}
-                    aria-label="Menit kustom auto-logout"
+                    aria-label={t.customMinutesLabel}
                   />
                   <button type="submit" className="btn dark">
-                    Terapkan Menit
+                    {t.applyMinutes}
                   </button>
                 </form>
               </div>
 
               <div className="actions">
                 <button type="button" className="btn dark" onClick={() => setView("dashboard")}>
-                  Kembali ke Dashboard
+                  {t.backToDashboard}
                 </button>
               </div>
             </section>
@@ -681,7 +908,9 @@ export default function Home() {
 
 const css = `
 @import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Figtree:wght@400;500;600&display=swap');
-:root{--ink:#1b1a33;--paper:#f2f3fa;--line:#e6e8f4;--indigo:#4f46e5;--muted:#6b6f8d}
+:root{--ink:#1b1a33;--paper:#f2f3fa;--line:#e6e8f4;--indigo:#4f46e5;--muted:#6b6f8d;--surface:#fff;--surface-soft:#f7f8fd;--input-bg:#fbfbfe;--border:#dfe1f0;--hover:#fafaff;--selected:#f1f0ff;color-scheme:light}
+:root[data-theme="dark"]{--ink:#e8e9f7;--paper:#11121b;--line:#303244;--indigo:#7169f5;--muted:#a3a6bf;--surface:#1b1d2a;--surface-soft:#222433;--input-bg:#171925;--border:#3a3d52;--hover:#242637;--selected:#292944;color-scheme:dark}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#e8e9f7;--paper:#11121b;--line:#303244;--indigo:#7169f5;--muted:#a3a6bf;--surface:#1b1d2a;--surface-soft:#222433;--input-bg:#171925;--border:#3a3d52;--hover:#242637;--selected:#292944;color-scheme:dark}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font-family:Figtree,system-ui,sans-serif;font-size:15px;line-height:1.5}
 h1{font-family:Sora,sans-serif;font-size:30px;margin:0;letter-spacing:-.03em}
@@ -690,7 +919,7 @@ button{font-family:inherit}
 :focus-visible{outline:3px solid #a5b4fc;outline-offset:2px}
 
 .layout{display:flex;min-height:100vh;padding:16px;gap:20px}
-.side{width:240px;flex:none;background:var(--ink);color:#e8e9f7;padding:24px 16px;display:flex;flex-direction:column;gap:26px;border-radius:26px;position:sticky;top:16px;height:calc(100vh - 32px)}
+.side{width:240px;flex:none;background:#1b1a33;color:#e8e9f7;padding:24px 16px;display:flex;flex-direction:column;gap:26px;border-radius:26px;position:sticky;top:16px;height:calc(100vh - 32px)}
 .brand{display:flex;align-items:center;gap:12px;padding:0 6px}
 .brand b{font-family:Sora,sans-serif;font-size:18px;display:block;line-height:1.1}
 .brand span{font-size:12px;color:#9a9cc4}
@@ -706,13 +935,15 @@ nav{display:grid;gap:6px}
 .out:hover{background:#3b3970}
 
 .main{flex:1;min-width:0;padding:14px 18px 40px 6px;max-width:1160px}
-.head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding-bottom:20px;margin-bottom:24px;border-bottom:1px solid #e0e2f0}
-.chip{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #e0e2f0;border-radius:99px;padding:6px 16px 6px 6px;font-size:14px}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding-bottom:20px;margin-bottom:24px;border-bottom:1px solid var(--line)}
+.chip{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:6px 16px 6px 6px;font-size:14px}
 .avatar{width:36px;height:36px;border-radius:50%;background:var(--indigo);color:#fff;display:grid;place-items:center;font-weight:700;font-family:Sora,sans-serif}
 
-.timeout-box{background:#f7f8fd;border:1px solid #e6e8f4;border-radius:16px;padding:18px;margin-bottom:22px;display:grid;gap:12px}
+.timeout-box{background:var(--surface-soft);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:22px;display:grid;gap:12px}
+.settings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.settings-select{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--border);background:var(--input-bg);color:var(--ink);border-radius:12px;font:inherit}
 .preset-row{display:flex;flex-wrap:wrap;gap:8px}
-.preset-btn{border:1px solid #d9dcef;background:#fff;color:var(--ink);border-radius:99px;padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer;transition:background .12s,color .12s,border-color .12s}
+.preset-btn{border:1px solid var(--border);background:var(--surface);color:var(--ink);border-radius:99px;padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer;transition:background .12s,color .12s,border-color .12s}
 .preset-btn:hover{background:#eef0fc;border-color:#b9c0f2}
 .preset-btn.active{background:var(--indigo);color:#fff;border-color:var(--indigo)}
 
@@ -734,43 +965,44 @@ nav{display:grid;gap:6px}
 .yellow .s1{right:-34px;top:-30px;width:120px;height:120px;border-radius:50%;border:16px solid #f2b300;opacity:.55}
 .yellow .s2{right:40px;bottom:-34px;width:78px;height:78px;border-radius:50%;border:12px solid #ffe28a}
 
-.panel{background:#fff;border:1px solid var(--line);border-radius:22px;overflow:hidden;margin-bottom:26px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:22px;overflow:hidden;margin-bottom:26px}
 .panel.pad{padding:24px}
 .panel-h{display:flex;justify-content:space-between;align-items:center;padding:18px 22px}
 .panel-h b{font-family:Sora,sans-serif;font-size:16px}
 .scroll{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:14px}
-th{text-align:left;font-size:13px;color:var(--muted);font-weight:600;padding:13px 22px;background:#f7f8fd;border-bottom:1px solid #eceef8}
-td{padding:14px 22px;border-bottom:1px solid #eceef8;vertical-align:middle}
+th{text-align:left;font-size:13px;color:var(--muted);font-weight:600;padding:13px 22px;background:var(--surface-soft);border-bottom:1px solid var(--line)}
+td{padding:14px 22px;border-bottom:1px solid var(--line);vertical-align:middle}
 tbody tr{cursor:pointer}
-tbody tr:hover{background:#fafaff}
-tr.sel{background:#f1f0ff}
+tbody tr:hover{background:var(--hover)}
+tr.sel{background:var(--selected)}
 tr.sel td:first-child{box-shadow:inset 4px 0 0 var(--indigo)}
 .id{color:var(--muted);font-variant-numeric:tabular-nums}
 .who{display:flex;align-items:center;gap:12px}
 .who b{font-weight:600}
 .ic{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;font-family:Sora,sans-serif;font-weight:700;font-size:14px;flex:none}
 .stock{display:flex;align-items:center;gap:10px}
-.track{width:90px;height:8px;border-radius:99px;background:#eceef8;flex:none}
+.track{width:90px;height:8px;border-radius:99px;background:var(--line);flex:none}
 .track div{height:8px;border-radius:99px}
 .lowtxt{color:#c01540}
 .low{font-size:12px;font-weight:600;background:#ffe4e9;color:#c01540;border-radius:99px;padding:2px 9px}
 .empty{text-align:center;color:var(--muted);padding:34px 22px}
 
-.code{background:var(--ink);border-radius:22px;padding:22px 24px;color:#e8e9f7}
+.code{background:#1b1a33;border-radius:22px;padding:22px 24px;color:#e8e9f7}
 .code b{font-family:Sora,sans-serif;font-size:15px}
 .code pre{margin:14px 0 0;background:#12112a;border-radius:14px;padding:18px 20px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;line-height:1.7;overflow:auto;color:#cfd0ee}
 .jk{color:#8ab4ff}.jn{color:#ffcf3f}.js{color:#3ddc97}
 
-input{width:100%;padding:12px 14px;border:1px solid #dfe1f0;background:#fbfbfe;border-radius:12px;font-size:14px;font-family:inherit;color:inherit}
-input:focus{border-color:var(--indigo);background:#fff}
+input{width:100%;padding:12px 14px;border:1px solid var(--border);background:var(--input-bg);border-radius:12px;font-size:14px;font-family:inherit;color:inherit}
+input:focus{border-color:var(--indigo);background:var(--surface)}
+select{color:var(--ink);background:var(--input-bg)}
 label{display:block;font-weight:600;font-size:14px;margin:0 0 6px}
 .btn{border:0;border-radius:12px;padding:12px 18px;color:#fff;font-weight:600;font-size:14px;min-height:44px;cursor:pointer;transition:transform .12s,filter .12s}
 .btn:hover{filter:brightness(1.1)}
 .btn:active{transform:scale(.98)}
 .btn.sm{padding:8px 16px;font-size:13px}
-.indigo{background:var(--indigo)}.dark{background:var(--ink)}.mint{background:#0b8f66}.amber{background:#c98200}.coral{background:#e11d48}
-.btn.ghost{background:#fff;color:var(--ink);border:1px solid #d9dcef;font-size:13px}
+.indigo{background:var(--indigo)}.dark{background:#1b1a33}.mint{background:#0b8f66}.amber{background:#c98200}.coral{background:#e11d48}
+.btn.ghost{background:var(--surface);color:var(--ink);border:1px solid var(--border);font-size:13px}
 .row{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:10px;flex-wrap:wrap}
 .idrow{display:flex;gap:10px}
 .idrow input{flex:1}
@@ -778,7 +1010,7 @@ label{display:block;font-weight:600;font-size:14px;margin:0 0 6px}
 .field.wide{grid-column:1/-1}
 .actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
 .link{background:none;border:0;color:var(--indigo);font-weight:600;font-size:13px;cursor:pointer;text-decoration:underline}
-.tag{font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:#eceef8;color:var(--ink)}
+.tag{font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--line);color:var(--ink)}
 .tag.ok{background:#e7f8f1;color:#0a7d58}.tag.err{background:#ffe4e9;color:#c01540}
 
 .toast{position:fixed;right:24px;top:20px;z-index:20;padding:12px 18px;border-radius:12px;font-weight:600;font-size:14px;box-shadow:0 10px 30px rgba(27,26,51,.18);animation:pop .25s ease both}
