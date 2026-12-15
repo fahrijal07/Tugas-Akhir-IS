@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Pesan roti dan pastry Muzakkery secara online">
+    <title>Pesan - Muzakkery</title>
+    <link rel="shortcut icon" href="assets/img/favicon.ico" type="image/x-icon">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-rbsA2VBKQhggwzxH7pPCaAqO46MgnOM80zW1RWuH61DGLwZJEdK2Kadq2F9CUG65" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.2/font/bootstrap-icons.css">
+    <link href="https://fonts.googleapis.com/css?family=Raleway:400,500,600,700,800&amp;display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/shop.css">
+</head>
+
+<body class="shop">
+    <!-- Navbar -->
+    <nav class="shop-nav navbar py-2">
+        <div class="container d-flex align-items-center gap-2">
+            <a class="navbar-brand d-flex align-items-center me-auto" href="index.html">
+                <img src="assets/img/R9.jpg" alt="" width="40" height="40" class="me-2">
+                <span>Muzakkery</span>
+            </a>
+            <a class="nav-link d-none d-md-inline" href="index.html#about">Tentang</a>
+            <a class="nav-link d-none d-md-inline" href="index.html#contact">Kontak</a>
+            <button type="button" class="btn-nav" id="ordersBtn" hidden><i class="bi bi-receipt"></i> <span class="d-none d-sm-inline">Pesanan</span></button>
+            <button type="button" class="btn-nav cart-btn" id="cartBtn" aria-label="Buka keranjang">
+                <i class="bi bi-bag fs-5"></i><span class="cart-badge" id="cartBadge" hidden>0</span>
+            </button>
+            <button type="button" class="btn-nav" id="loginBtn"><i class="bi bi-person-circle"></i> <span>Masuk</span></button>
+            <div class="d-flex align-items-center gap-1" id="userBox" hidden>
+                <span class="text-light small d-none d-sm-inline" id="userName"></span>
+                <button type="button" class="btn-nav" id="logoutBtn"><i class="bi bi-box-arrow-right"></i> <span class="d-none d-sm-inline">Keluar</span></button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero -->
+    <header class="shop-hero">
+        <div class="container">
+            <span class="hero-tag">FRESHLY BAKED DAILY</span>
+            <h1>Pesan roti favoritmu</h1>
+            <p>Pilih menu, masukkan ke keranjang, dan checkout. Pembayaran di halaman ini masih simulasi, tidak ada uang sungguhan.</p>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- Toolbar -->
+        <div class="toolbar">
+            <label class="search">
+                <i class="bi bi-search" aria-hidden="true"></i>
+                <input type="search" class="form-control" id="searchInput" placeholder="Cari roti, pastry, dessert..." aria-label="Cari menu">
+            </label>
+            <select class="form-select" id="sortSelect" aria-label="Urutkan">
+                <option value="default">Urutan awal</option>
+                <option value="name">Nama A-Z</option>
+                <option value="price-asc">Harga termurah</option>
+                <option value="price-desc">Harga termahal</option>
+                <option value="stock">Stok terbanyak</option>
+            </select>
+        </div>
+        <div class="chips" id="chips" role="group" aria-label="Filter">
+            <button type="button" class="chip" data-filter="all" aria-pressed="true">Semua</button>
+            <button type="button" class="chip" data-filter="available" aria-pressed="false">Tersedia</button>
+            <button type="button" class="chip" data-filter="low" aria-pressed="false">Segera habis</button>
+            <button type="button" class="chip" data-filter="out" aria-pressed="false">Habis</button>
+            <button type="button" class="chip" data-filter="fav" aria-pressed="false"><i class="bi bi-heart-fill"></i> Favorit</button>
+        </div>
+
+        <div class="row g-4" id="grid" aria-live="polite"></div>
+    </main>
+
+    <footer class="shop-foot">
+        <div class="container">&copy; 2026 Muzakkery. Pembayaran di halaman ini adalah simulasi.</div>
+    </footer>
+
+    <!-- Keranjang -->
+    <div class="offcanvas offcanvas-end" tabindex="-1" id="cartPanel" aria-labelledby="cartTitle">
+        <div class="offcanvas-header">
+            <h2 class="offcanvas-title h5 fw-bold" id="cartTitle">Keranjang</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Tutup"></button>
+        </div>
+        <div class="offcanvas-body d-flex flex-column">
+            <div id="cartLines" class="flex-grow-1"></div>
+            <div class="pt-3">
+                <div class="d-flex justify-content-between fw-bold fs-5 mb-3"><span>Total</span><span id="cartTotal">Rp 0</span></div>
+                <button type="button" class="btn btn-brown w-100" id="checkoutBtn">Checkout</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detail -->
+    <div class="modal fade" id="detailModal" tabindex="-1" aria-labelledby="detailTitle" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header border-0">
+                    <h2 class="modal-title h4 fw-bold" id="detailTitle"></h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <div class="modal-body" id="detailBody"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Login -->
+    <div class="modal fade" id="loginModal" tabindex="-1" aria-labelledby="loginTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form id="loginForm" novalidate>
+                    <div class="modal-header border-0">
+                        <h2 class="modal-title h4 fw-bold" id="loginTitle">Masuk untuk memesan</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="alert alert-warning py-2 d-none" id="loginNote" role="alert"></div>
+                        <div class="mb-3">
+                            <label for="loginUser" class="form-label">Username</label>
+                            <input class="form-control" id="loginUser" autocomplete="username" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="loginPass" class="form-label">Password</label>
+                            <input class="form-control" id="loginPass" type="password" autocomplete="current-password" required>
+                        </div>
+                        <div class="text-danger small d-none" id="loginErr" role="alert"></div>
+                        <p class="small text-muted mb-0">Akun demo: <code>customer</code> / <code>customer123</code></p>
+                    </div>
+                    <div class="modal-footer border-0">
+                        <button type="submit" class="btn btn-brown w-100" id="loginSubmit">Masuk</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Checkout -->
+    <div class="modal fade" id="checkoutModal" tabindex="-1" aria-labelledby="checkoutTitle" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header border-0">
+                    <h2 class="modal-title h4 fw-bold" id="checkoutTitle">Checkout</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <div class="modal-body" id="checkoutBody"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pesanan saya -->
+    <div class="modal fade" id="ordersModal" tabindex="-1" aria-labelledby="ordersTitle" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header border-0">
+                    <h2 class="modal-title h4 fw-bold" id="ordersTitle">Pesanan saya</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <div class="modal-body" id="ordersBody"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-wrap" id="toasts" role="status" aria-live="polite"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-kenU1KFdBIe4zVF0s0G1M5b4hcpxyD9F7jL+jjXkk+Q2h455rYXK/7HAuoJl+0I4" crossorigin="anonymous"></script>
+    <script src="assets/js/config.js"></script>
+    <script src="assets/js/shop.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,16 @@
+Update: customer yang login di GudangKu langsung masuk ke Muzakkery (pesan.html), sudah login.
+
+TIMPA
+GudangKu/frontend/app/page.tsx      -> frontend/app/page.tsx
+GudangKu/frontend/app/lib/auth.ts   -> frontend/app/lib/auth.ts
+ROTI/assets/js/shop.js              -> assets/js/shop.js (repo ROTI)
+Syarat: sudah memakai zip sebelumnya (v3 + Muzakkery Customer Portal).
+
+ALAMAT
+Situs ROTI default: http://localhost:5500. Jika beda, buat frontend/.env.local:
+  NEXT_PUBLIC_ROTI_URL=http://localhost:5500
+Lalu restart npm run dev.
+
+URUTAN JALAN
+backend :8000, situs ROTI :5500, frontend :3000. Login di http://localhost:3000 sebagai customer / customer123.
+Admin tetap ke /admin.

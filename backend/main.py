@@ -2,8 +2,8 @@ import sqlite3
 from fastapi import FastAPI, HTTPException, Depends, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
-from typing import Optional
+from pydantic import BaseModel, Field
+from typing import List, Literal, Optional
 from datetime import datetime, timedelta, timezone
 from jose import JWTError, jwt
 from passlib.context import CryptContext
@@ -50,6 +50,31 @@ def init_db():
             keterangan TEXT NOT NULL
         )
     """)
+    # Checkout (simulasi): pesanan + rincian barang. Harga disalin saat pesan
+    # supaya riwayat tidak berubah kalau harga barang diubah admin.
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS orders (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT NOT NULL,
+            nama_penerima TEXT NOT NULL,
+            telepon TEXT NOT NULL,
+            alamat TEXT NOT NULL,
+            metode_bayar TEXT NOT NULL,
+            status TEXT NOT NULL,
+            total INTEGER NOT NULL,
+            created_at TEXT NOT NULL
+        )
+    """)
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS order_items (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            order_id INTEGER NOT NULL REFERENCES orders(id),
+            item_id INTEGER NOT NULL,
+            nama_barang TEXT NOT NULL,
+            harga INTEGER NOT NULL,
+            qty INTEGER NOT NULL
+        )
+    """)
     conn.commit()
     conn.close()
 
@@ -83,7 +108,12 @@ users_db = {
         "username": "admin",
         "hashed_password": pwd_context.hash("seto123"),
         "role": "admin",
-    }
+    },
+    "customer": {
+        "username": "customer",
+        "hashed_password": pwd_context.hash("customer123"),
+        "role": "customer",
+    },
 }
 
 # VERIFY PASSWORD
@@ -259,3 +289,169 @@ async def delete_item(
         "message": f"Item deleted successfully by {current_user['username']}",
         "deleted_item": dict(row),
     }
+
+
+# ===================== CHECKOUT (SIMULASI) =====================
+# Tidak ada pembayaran uang sungguhan. Pesanan mengurangi stok secara atomik.
+# Status: menunggu_pembayaran -> dibayar | dibatalkan ; COD langsung diproses.
+
+class OrderLine(BaseModel):
+    item_id: int
+    qty: int = Field(gt=0, le=1000)
+
+class OrderRequest(BaseModel):
+    items: List[OrderLine] = Field(min_length=1, max_length=50)
+    nama_penerima: str = Field(min_length=1, max_length=100)
+    telepon: str = Field(pattern=r"^[0-9+ -]{5,20}$")
+    alamat: str = Field(min_length=5, max_length=300)
+    metode_bayar: Literal["transfer", "qris", "cod"]
+
+def serialize_order(conn: sqlite3.Connection, row: sqlite3.Row) -> dict:
+    lines = conn.execute(
+        "SELECT item_id, nama_barang, harga, qty FROM order_items WHERE order_id = ? ORDER BY id ASC",
+        (row["id"],),
+    ).fetchall()
+    order = dict(row)
+    order["items"] = [dict(line) for line in lines]
+    order["kode_pembayaran"] = f"SIM-{row['id']:06d}"
+    return order
+
+def load_own_order(conn: sqlite3.Connection, order_id: int, username: str) -> sqlite3.Row:
+    row = conn.execute(
+        "SELECT * FROM orders WHERE id = ? AND username = ?", (order_id, username)
+    ).fetchone()
+    if row is None:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Pesanan tidak ditemukan")
+    return row
+
+# BUAT PESANAN (WAJIB JWT)
+@app.post("/orders", status_code=201)
+async def create_order(
+    request: OrderRequest,
+    current_user: dict = Depends(get_current_user)
+):
+    # Gabungkan baris dengan barang yang sama
+    wanted: dict = {}
+    for line in request.items:
+        wanted[line.item_id] = wanted.get(line.item_id, 0) + line.qty
+
+    conn = get_db()
+    conn.isolation_level = None  # transaksi diatur manual
+    conn.execute("BEGIN IMMEDIATE")  # kunci tulis: dua pesanan tidak bisa menjual stok yang sama
+    try:
+        total = 0
+        snapshot = []
+        for item_id, qty in wanted.items():
+            row = conn.execute(
+                "SELECT nama_barang, stok, harga FROM items WHERE id = ?", (item_id,)
+            ).fetchone()
+            if row is None:
+                raise HTTPException(status_code=404, detail=f"Barang #{item_id} tidak ditemukan")
+            cursor = conn.execute(
+                "UPDATE items SET stok = stok - ? WHERE id = ? AND stok >= ?",
+                (qty, item_id, qty),
+            )
+            if cursor.rowcount == 0:
+                raise HTTPException(
+                    status_code=409,
+                    detail=f"Stok {row['nama_barang']} tidak cukup (tersisa {row['stok']})",
+                )
+            total += row["harga"] * qty
+            snapshot.append((item_id, row["nama_barang"], row["harga"], qty))
+
+        order_status = "diproses" if request.metode_bayar == "cod" else "menunggu_pembayaran"
+        cursor = conn.execute(
+            "INSERT INTO orders (username, nama_penerima, telepon, alamat, metode_bayar, status, total, created_at)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                current_user["username"],
+                request.nama_penerima.strip(),
+                request.telepon.strip(),
+                request.alamat.strip(),
+                request.metode_bayar,
+                order_status,
+                total,
+                datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            ),
+        )
+        order_id = cursor.lastrowid
+        conn.executemany(
+            "INSERT INTO order_items (order_id, item_id, nama_barang, harga, qty) VALUES (?, ?, ?, ?, ?)",
+            [(order_id, *line) for line in snapshot],
+        )
+        conn.execute("COMMIT")
+    except Exception:
+        conn.execute("ROLLBACK")
+        conn.close()
+        raise
+
+    row = conn.execute("SELECT * FROM orders WHERE id = ?", (order_id,)).fetchone()
+    result = serialize_order(conn, row)
+    conn.close()
+    return result
+
+# RIWAYAT PESANAN SAYA (WAJIB JWT)
+@app.get("/orders")
+async def list_orders(current_user: dict = Depends(get_current_user)):
+    conn = get_db()
+    rows = conn.execute(
+        "SELECT * FROM orders WHERE username = ? ORDER BY id DESC", (current_user["username"],)
+    ).fetchall()
+    result = [serialize_order(conn, row) for row in rows]
+    conn.close()
+    return result
+
+# DETAIL PESANAN SAYA (WAJIB JWT)
+@app.get("/orders/{order_id}")
+async def read_order(order_id: int, current_user: dict = Depends(get_current_user)):
+    conn = get_db()
+    row = load_own_order(conn, order_id, current_user["username"])
+    result = serialize_order(conn, row)
+    conn.close()
+    return result
+
+# BAYAR (SIMULASI) - hanya mengubah status, tidak ada uang sungguhan
+@app.post("/orders/{order_id}/pay")
+async def pay_order(order_id: int, current_user: dict = Depends(get_current_user)):
+    conn = get_db()
+    row = load_own_order(conn, order_id, current_user["username"])
+    if row["status"] != "menunggu_pembayaran":
+        conn.close()
+        raise HTTPException(status_code=409, detail="Pesanan ini tidak menunggu pembayaran")
+    conn.execute("UPDATE orders SET status = 'dibayar' WHERE id = ?", (order_id,))
+    conn.commit()
+    row = conn.execute("SELECT * FROM orders WHERE id = ?", (order_id,)).fetchone()
+    result = serialize_order(conn, row)
+    conn.close()
+    return result
+
+# BATALKAN (hanya yang belum dibayar) - stok dikembalikan
+@app.post("/orders/{order_id}/cancel")
+async def cancel_order(order_id: int, current_user: dict = Depends(get_current_user)):
+    conn = get_db()
+    conn.isolation_level = None
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        row = conn.execute(
+            "SELECT * FROM orders WHERE id = ? AND username = ?", (order_id, current_user["username"])
+        ).fetchone()
+        if row is None:
+            raise HTTPException(status_code=404, detail="Pesanan tidak ditemukan")
+        if row["status"] != "menunggu_pembayaran":
+            raise HTTPException(status_code=409, detail="Hanya pesanan yang belum dibayar yang bisa dibatalkan")
+        for line in conn.execute(
+            "SELECT item_id, qty FROM order_items WHERE order_id = ?", (order_id,)
+        ).fetchall():
+            # Jika barang sudah dihapus admin, tidak ada stok yang dikembalikan
+            conn.execute("UPDATE items SET stok = stok + ? WHERE id = ?", (line["qty"], line["item_id"]))
+        conn.execute("UPDATE orders SET status = 'dibatalkan' WHERE id = ?", (order_id,))
+        conn.execute("COMMIT")
+    except Exception:
+        conn.execute("ROLLBACK")
+        conn.close()
+        raise
+    row = conn.execute("SELECT * FROM orders WHERE id = ?", (order_id,)).fetchone()
+    result = serialize_order(conn, row)
+    conn.close()
+    return result
